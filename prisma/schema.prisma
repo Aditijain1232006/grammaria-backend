@@ -1,6 +1,6 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../generated/prisma"
+  provider   = "prisma-client"
+  output     = "../generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -22,13 +22,13 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Teacher
+  // Teacher creates classes
   taughtClasses Class[] @relation("TeacherClasses")
 
-  // Teacher-created assaults
+  // Teacher creates assaults
   createdAssaults Assault[] @relation("CreatedAssaults")
 
-  // Student assault results
+  // Student's assault results
   assaultResults AssaultResult[]
 
   // Student profile
@@ -51,14 +51,11 @@ model StudentProfile {
   firstLogin      Boolean @default(true)
   capitalUnlocked Boolean @default(false)
 
-  // User relation
   user User @relation(
     fields: [userId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
-  // Class membership
   classStudent ClassStudent?
 }
 
@@ -78,17 +75,14 @@ model Class {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Teacher
   teacher User @relation(
     "TeacherClasses",
     fields: [teacherId],
     references: [id]
   )
 
-  // Students
   students ClassStudent[]
 
-  // Assaults
   assaults Assault[]
 }
 
@@ -105,18 +99,14 @@ model ClassStudent {
 
   joinedAt DateTime @default(now())
 
-  // Class relation
   class Class @relation(
     fields: [classId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
-  // Student relation
   studentProfile StudentProfile @relation(
     fields: [studentProfileId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
   @@unique([classId, studentProfileId])
@@ -135,10 +125,8 @@ model Topic {
 
   createdAt DateTime @default(now())
 
-  // Questions
   questions Question[]
 
-  // Assault topics
   assaults AssaultTopic[]
 }
 
@@ -165,11 +153,9 @@ model Question {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Topic relation
   topic Topic @relation(
     fields: [topicId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 }
 
@@ -197,24 +183,19 @@ model Assault {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Optional class
   class Class? @relation(
     fields: [classId],
-    references: [id],
-    onDelete: SetNull
+    references: [id]
   )
 
-  // Creator
   createdBy User @relation(
     "CreatedAssaults",
     fields: [createdById],
     references: [id]
   )
 
-  // Topics
   topics AssaultTopic[]
 
-  // Results
   results AssaultResult[]
 }
 
@@ -231,18 +212,14 @@ model AssaultTopic {
 
   territoryContributionPercentage Float @default(0)
 
-  // Assault relation
   assault Assault @relation(
     fields: [assaultId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
-  // Topic relation
   topic Topic @relation(
     fields: [topicId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
   @@unique([assaultId, topicId])
@@ -268,18 +245,14 @@ model AssaultResult {
 
   completedAt DateTime @default(now())
 
-  // Assault relation
   assault Assault @relation(
     fields: [assaultId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
-  // User relation
   user User @relation(
     fields: [userId],
-    references: [id],
-    onDelete: Cascade
+    references: [id]
   )
 
   @@unique([assaultId, userId])
@@ -296,6 +269,7 @@ enum UserRole {
   ADMIN
 }
 
+
 enum QuestionType {
   MCQ
   FILL_BLANK
@@ -304,16 +278,19 @@ enum QuestionType {
   MULTI_CORRECT
 }
 
+
 enum Difficulty {
   EASY
   MEDIUM
   HARD
 }
 
+
 enum AssaultMode {
   INDIVIDUAL
   TEAM
 }
+
 
 enum AssaultStatus {
   DRAFT
