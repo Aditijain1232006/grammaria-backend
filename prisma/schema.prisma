@@ -9,9 +9,9 @@ datasource db {
 }
 
 
-// =========================
+// =====================================================
 // USER
-// =========================
+// =====================================================
 
 model User {
   id           String   @id @default(cuid())
@@ -22,13 +22,13 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Teacher creates classes
+  // Teacher
   taughtClasses Class[] @relation("TeacherClasses")
 
-  // Teacher creates assaults
+  // Teacher-created assaults
   createdAssaults Assault[] @relation("CreatedAssaults")
 
-  // Student's assault results
+  // Student assault results
   assaultResults AssaultResult[]
 
   // Student profile
@@ -36,9 +36,9 @@ model User {
 }
 
 
-// =========================
+// =====================================================
 // STUDENT PROFILE
-// =========================
+// =====================================================
 
 model StudentProfile {
   id String @id @default(cuid())
@@ -48,24 +48,24 @@ model StudentProfile {
   name       String
   rollNumber String?
 
-  firstLogin       Boolean @default(true)
-  capitalUnlocked  Boolean @default(false)
+  firstLogin      Boolean @default(true)
+  capitalUnlocked Boolean @default(false)
 
-  // Relation to User
+  // User relation
   user User @relation(
     fields: [userId],
     references: [id],
-    Cascase: Cascade
+    onDelete: Cascade
   )
 
-  // Relation to ClassStudent
+  // Class membership
   classStudent ClassStudent?
 }
 
 
-// =========================
+// =====================================================
 // CLASS
-// =========================
+// =====================================================
 
 model Class {
   id String @id @default(cuid())
@@ -78,24 +78,24 @@ model Class {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Teacher of this class
+  // Teacher
   teacher User @relation(
     "TeacherClasses",
     fields: [teacherId],
     references: [id]
   )
 
-  // Students in this class
+  // Students
   students ClassStudent[]
 
-  // Assaults conducted for this class
+  // Assaults
   assaults Assault[]
 }
 
 
-// =========================
+// =====================================================
 // CLASS STUDENT
-// =========================
+// =====================================================
 
 model ClassStudent {
   id String @id @default(cuid())
@@ -105,14 +105,14 @@ model ClassStudent {
 
   joinedAt DateTime @default(now())
 
-  // Relation to Class
+  // Class relation
   class Class @relation(
     fields: [classId],
     references: [id],
     onDelete: Cascade
   )
 
-  // Relation to StudentProfile
+  // Student relation
   studentProfile StudentProfile @relation(
     fields: [studentProfileId],
     references: [id],
@@ -123,9 +123,9 @@ model ClassStudent {
 }
 
 
-// =========================
+// =====================================================
 // TOPIC
-// =========================
+// =====================================================
 
 model Topic {
   id String @id @default(cuid())
@@ -135,7 +135,7 @@ model Topic {
 
   createdAt DateTime @default(now())
 
-  // Questions under this topic
+  // Questions
   questions Question[]
 
   // Assault topics
@@ -143,9 +143,9 @@ model Topic {
 }
 
 
-// =========================
+// =====================================================
 // QUESTION
-// =========================
+// =====================================================
 
 model Question {
   id String @id @default(cuid())
@@ -174,9 +174,9 @@ model Question {
 }
 
 
-// =========================
+// =====================================================
 // ASSAULT
-// =========================
+// =====================================================
 
 model Assault {
   id String @id @default(cuid())
@@ -200,27 +200,28 @@ model Assault {
   // Optional class
   class Class? @relation(
     fields: [classId],
-    references: [id]
+    references: [id],
+    onDelete: SetNull
   )
 
-  // User who created the assault
+  // Creator
   createdBy User @relation(
     "CreatedAssaults",
     fields: [createdById],
     references: [id]
   )
 
-  // Topics included in assault
+  // Topics
   topics AssaultTopic[]
 
-  // Student results
+  // Results
   results AssaultResult[]
 }
 
 
-// =========================
+// =====================================================
 // ASSAULT TOPIC
-// =========================
+// =====================================================
 
 model AssaultTopic {
   id String @id @default(cuid())
@@ -248,9 +249,9 @@ model AssaultTopic {
 }
 
 
-// =========================
+// =====================================================
 // ASSAULT RESULT
-// =========================
+// =====================================================
 
 model AssaultResult {
   id String @id @default(cuid())
@@ -285,16 +286,15 @@ model AssaultResult {
 }
 
 
-// =========================
+// =====================================================
 // ENUMS
-// =========================
+// =====================================================
 
 enum UserRole {
   STUDENT
   TEACHER
   ADMIN
 }
-
 
 enum QuestionType {
   MCQ
@@ -304,19 +304,16 @@ enum QuestionType {
   MULTI_CORRECT
 }
 
-
 enum Difficulty {
   EASY
   MEDIUM
   HARD
 }
 
-
 enum AssaultMode {
   INDIVIDUAL
   TEAM
 }
-
 
 enum AssaultStatus {
   DRAFT
