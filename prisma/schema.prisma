@@ -1,274 +1,25 @@
+// Grammaria — core database schema
+// Owner: Aditi Jain
+// This file is the single source of truth for the local Postgres schema.
+// Run `npx prisma migrate dev` after editing this file to generate + apply a migration.
+
 generator client {
-  provider   = "prisma-client"
-  output     = "../generated/prisma"
-  moduleFormat = "cjs"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-
-// =====================================================
-// USER
-// =====================================================
-
-model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  role         UserRole @default(STUDENT)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Teacher creates classes
-  taughtClasses Class[] @relation("TeacherClasses")
-
-  // Teacher creates assaults
-  createdAssaults Assault[] @relation("CreatedAssaults")
-
-  // Student's assault results
-  assaultResults AssaultResult[]
-
-  // Student profile
-  studentProfile StudentProfile?
-}
-
-
-// =====================================================
-// STUDENT PROFILE
-// =====================================================
-
-model StudentProfile {
-  id String @id @default(cuid())
-
-  userId String @unique
-
-  name       String
-  rollNumber String?
-
-  firstLogin      Boolean @default(true)
-  capitalUnlocked Boolean @default(false)
-
-  user User @relation(
-    fields: [userId],
-    references: [id]
-  )
-
-  classStudent ClassStudent?
-}
-
-
-// =====================================================
-// CLASS
-// =====================================================
-
-model Class {
-  id String @id @default(cuid())
-
-  name    String
-  section String?
-
-  teacherId String
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  teacher User @relation(
-    "TeacherClasses",
-    fields: [teacherId],
-    references: [id]
-  )
-
-  students ClassStudent[]
-
-  assaults Assault[]
-}
-
-
-// =====================================================
-// CLASS STUDENT
-// =====================================================
-
-model ClassStudent {
-  id String @id @default(cuid())
-
-  classId          String
-  studentProfileId String @unique
-
-  joinedAt DateTime @default(now())
-
-  class Class @relation(
-    fields: [classId],
-    references: [id]
-  )
-
-  studentProfile StudentProfile @relation(
-    fields: [studentProfileId],
-    references: [id]
-  )
-
-  @@unique([classId, studentProfileId])
-}
-
-
-// =====================================================
-// TOPIC
-// =====================================================
-
-model Topic {
-  id String @id @default(cuid())
-
-  name        String  @unique
-  description String?
-
-  createdAt DateTime @default(now())
-
-  questions Question[]
-
-  assaults AssaultTopic[]
-}
-
-
-// =====================================================
-// QUESTION
-// =====================================================
-
-model Question {
-  id String @id @default(cuid())
-
-  questionText String
-
-  type       QuestionType
-  difficulty Difficulty
-
-  options       Json?
-  correctAnswer Json
-
-  explanation String?
-
-  topicId String
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  topic Topic @relation(
-    fields: [topicId],
-    references: [id]
-  )
-}
-
-
-// =====================================================
-// ASSAULT
-// =====================================================
-
-model Assault {
-  id String @id @default(cuid())
-
-  title String
-
-  mode   AssaultMode
-  status AssaultStatus @default(DRAFT)
-
-  duration Int?
-
-  classId     String?
-  createdById String
-
-  startedAt DateTime?
-  endedAt   DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  class Class? @relation(
-    fields: [classId],
-    references: [id]
-  )
-
-  createdBy User @relation(
-    "CreatedAssaults",
-    fields: [createdById],
-    references: [id]
-  )
-
-  topics AssaultTopic[]
-
-  results AssaultResult[]
-}
-
-
-// =====================================================
-// ASSAULT TOPIC
-// =====================================================
-
-model AssaultTopic {
-  id String @id @default(cuid())
-
-  assaultId String
-  topicId   String
-
-  territoryContributionPercentage Float @default(0)
-
-  assault Assault @relation(
-    fields: [assaultId],
-    references: [id]
-  )
-
-  topic Topic @relation(
-    fields: [topicId],
-    references: [id]
-  )
-
-  @@unique([assaultId, topicId])
-}
-
-
-// =====================================================
-// ASSAULT RESULT
-// =====================================================
-
-model AssaultResult {
-  id String @id @default(cuid())
-
-  assaultId String
-  userId    String
-
-  score          Int @default(0)
-  xp             Int @default(0)
-  correctAnswers Int @default(0)
-  totalQuestions Int @default(0)
-
-  outcome String?
-
-  completedAt DateTime @default(now())
-
-  assault Assault @relation(
-    fields: [assaultId],
-    references: [id]
-  )
-
-  user User @relation(
-    fields: [userId],
-    references: [id]
-  )
-
-  @@unique([assaultId, userId])
-}
-
-
-// =====================================================
-// ENUMS
-// =====================================================
-
-enum UserRole {
+// ─────────────────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────────────────
+
+enum Role {
   STUDENT
   TEACHER
   ADMIN
 }
-
 
 enum QuestionType {
   MCQ
@@ -278,23 +29,219 @@ enum QuestionType {
   MULTI_CORRECT
 }
 
-
 enum Difficulty {
   EASY
   MEDIUM
   HARD
 }
 
-
 enum AssaultMode {
   INDIVIDUAL
   TEAM
 }
-
 
 enum AssaultStatus {
   DRAFT
   ACTIVE
   COMPLETED
   CANCELLED
+}
+
+// ─────────────────────────────────────────────────────────────
+// Users & profiles
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(STUDENT)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  studentProfile   StudentProfile?
+  classesTaught    Class[]         @relation("ClassTeacher")
+  classMemberships ClassStudent[]
+  createdQuestions Question[]      @relation("QuestionCreatedBy")
+  createdAssaults  Assault[]       @relation("AssaultCreatedBy")
+
+  @@index([role])
+  @@map("users")
+}
+
+// One-to-one extension of User for STUDENT-role accounts.
+// Keeps game/progression state off the base User table.
+model StudentProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  xp    Int @default(0)
+  level Int @default(1)
+
+  // Cinematic / onboarding flags
+  isFirstLogin    Boolean @default(true) // drives the first-login cinematic trigger
+  capitalUnlocked Boolean @default(false) // whether the student's capital/hub has been unlocked
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assaultResults AssaultResult[]
+
+  @@map("student_profiles")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Classes
+// ─────────────────────────────────────────────────────────────
+
+model Class {
+  id        String   @id @default(uuid())
+  name      String
+  teacherId String
+  teacher   User     @relation("ClassTeacher", fields: [teacherId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  students ClassStudent[]
+  assaults Assault[]
+
+  @@index([teacherId])
+  @@map("classes")
+}
+
+// Join table: which students belong to which class.
+model ClassStudent {
+  id       String   @id @default(uuid())
+  classId  String
+  class    Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+
+  @@unique([classId, userId])
+  @@index([userId])
+  @@map("class_students")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Content: topics/territories and questions
+// ─────────────────────────────────────────────────────────────
+
+// A "territory" on the map corresponds to a grammar topic.
+model Topic {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  questions     Question[]
+  assaultTopics AssaultTopic[]
+
+  @@map("topics")
+}
+
+model Question {
+  id      String @id @default(uuid())
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  type       QuestionType
+  difficulty Difficulty
+
+  prompt      String
+  // Flexible JSON payload: holds options/answers/pairs depending on `type`
+  // e.g. MCQ -> { options: [...], correctIndex }
+  //      FILL_BLANK -> { answer }
+  //      MATCHING -> { pairs: [...] }
+  //      MULTI_CORRECT -> { options: [...], correctIndexes }
+  content     Json
+  explanation String?
+
+  createdById String?
+  createdBy   User?   @relation("QuestionCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([topicId])
+  @@index([difficulty])
+  @@map("questions")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Assaults (timed challenges / quizzes)
+// ─────────────────────────────────────────────────────────────
+
+model Assault {
+  id          String        @id @default(uuid())
+  name        String
+  mode        AssaultMode   @default(INDIVIDUAL)
+  status      AssaultStatus @default(DRAFT)
+  durationSec Int // duration in seconds
+
+  classId String?
+  class   Class?  @relation(fields: [classId], references: [id])
+
+  createdById String?
+  createdBy   User?   @relation("AssaultCreatedBy", fields: [createdById], references: [id])
+
+  startsAt DateTime?
+  endsAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  topics  AssaultTopic[]
+  results AssaultResult[]
+
+  @@index([classId])
+  @@index([status])
+  @@map("assaults")
+}
+
+// Join table: which topics/territories an assault draws from, and how much
+// each topic contributes to territory progress when the assault is completed.
+model AssaultTopic {
+  id        String  @id @default(uuid())
+  assaultId String
+  assault   Assault @relation(fields: [assaultId], references: [id], onDelete: Cascade)
+  topicId   String
+  topic     Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  // 0-100, how much this topic contributes toward territory/capital unlock
+  // for this assault. All rows for a given assaultId should sum to 100.
+  territoryContributionPct Int
+
+  questionCount Int @default(0) // how many questions from this topic are pulled in
+
+  @@unique([assaultId, topicId])
+  @@map("assault_topics")
+}
+
+// A single student's outcome for a single assault.
+model AssaultResult {
+  id               String         @id @default(uuid())
+  assaultId        String
+  assault          Assault        @relation(fields: [assaultId], references: [id], onDelete: Cascade)
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  score    Int // raw score, e.g. correct answers
+  maxScore Int // total possible score
+  xpEarned Int     @default(0)
+  passed   Boolean @default(false)
+
+  startedAt   DateTime
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@unique([assaultId, studentProfileId])
+  @@index([studentProfileId])
+  @@map("assault_results")
 }
