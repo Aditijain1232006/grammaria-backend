@@ -1,4 +1,8 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 
@@ -8,8 +12,17 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   constructor() {
+    const databaseUrl = process.env.DATABASE_URL;
+
+    console.log('DATABASE_URL exists:', !!databaseUrl);
+    console.log('DATABASE_URL type:', typeof databaseUrl);
+
+    if (!databaseUrl) {
+      throw new Error('DATABASE_URL is not loaded');
+    }
+
     const adapter = new PrismaPg({
-      connectionString: process.env.DATABASE_URL!,
+      connectionString: databaseUrl,
     });
 
     super({ adapter });
@@ -17,6 +30,7 @@ export class PrismaService
 
   async onModuleInit() {
     await this.$connect();
+    console.log('Prisma connected successfully');
   }
 
   async onModuleDestroy() {
