@@ -4,7 +4,9 @@
 // Run `npx prisma migrate dev` after editing this file to generate + apply a migration.
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {

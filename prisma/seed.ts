@@ -1,16 +1,40 @@
+import "dotenv/config";
+
 import {
   PrismaClient,
-  UserRole,
+  Role,
   QuestionType,
   Difficulty,
   AssaultMode,
   AssaultStatus,
-} from "../generated/prisma";
+} from "../generated/prisma/client";
 
-const prisma = new PrismaClient();
+import { PrismaPg } from "@prisma/adapter-pg";
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL!,
+});
+
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log("🌱 Starting seed...");
+
+  // =========================
+  // CLEAN OLD DATA
+  // =========================
+
+  await prisma.assaultResult.deleteMany();
+  await prisma.assaultTopic.deleteMany();
+  await prisma.assault.deleteMany();
+  await prisma.classStudent.deleteMany();
+  await prisma.class.deleteMany();
+  await prisma.question.deleteMany();
+  await prisma.topic.deleteMany();
+  await prisma.studentProfile.deleteMany();
+  await prisma.user.deleteMany();
+
+  console.log("🧹 Old data cleared");
 
   // =========================
   // TOPICS
@@ -44,147 +68,176 @@ async function main() {
   await prisma.question.createMany({
     data: [
       {
-        questionText: "Choose the correct sentence.",
+        prompt: "Choose the correct sentence.",
         type: QuestionType.MCQ,
         difficulty: Difficulty.EASY,
-        options: [
-          "She go to school.",
-          "She goes to school.",
-          "She going to school.",
-          "She gone to school.",
-        ],
-        correctAnswer: "She goes to school.",
+
+        content: {
+          options: [
+            "She go to school.",
+            "She goes to school.",
+            "She going to school.",
+            "She gone to school.",
+          ],
+          correctAnswer: "She goes to school.",
+        },
+
         explanation:
           "The verb 'goes' is correct with the singular subject 'she'.",
+
         topicId: grammar.id,
       },
 
       {
-        questionText: "Fill in the blank: He ___ playing football.",
+        prompt: "Fill in the blank: He ___ playing football.",
         type: QuestionType.FILL_BLANK,
         difficulty: Difficulty.EASY,
-        options: null,
-        correctAnswer: "is",
-        explanation:
-          "The correct helping verb is 'is'.",
+
+        content: {
+          answer: "is",
+        },
+
+        explanation: "The correct helping verb is 'is'.",
+
         topicId: grammar.id,
       },
 
       {
-        questionText: "Write a paragraph about your school.",
+        prompt: "Write a paragraph about your school.",
         type: QuestionType.PARAGRAPH,
         difficulty: Difficulty.MEDIUM,
-        options: null,
-        correctAnswer:
-          "A paragraph describing the student's school.",
+
+        content: {
+          expectedAnswer:
+            "A paragraph describing the student's school.",
+        },
+
         explanation:
           "The answer should be a meaningful paragraph about the school.",
+
         topicId: grammar.id,
       },
 
       {
-        questionText: "Match the words with their meanings.",
+        prompt: "Match the words with their meanings.",
         type: QuestionType.MATCHING,
         difficulty: Difficulty.MEDIUM,
-        options: {
-          words: [
-            "Happy",
-            "Quick",
-            "Large",
-          ],
-          meanings: [
-            "Fast",
-            "Big",
-            "Joyful",
-          ],
+
+        content: {
+          words: ["Happy", "Quick", "Large"],
+          meanings: ["Fast", "Big", "Joyful"],
+          correctMatches: {
+            Happy: "Joyful",
+            Quick: "Fast",
+            Large: "Big",
+          },
         },
-        correctAnswer: {
-          Happy: "Joyful",
-          Quick: "Fast",
-          Large: "Big",
-        },
+
         explanation:
           "Match each word with its correct meaning.",
+
         topicId: vocabulary.id,
       },
 
       {
-        questionText:
+        prompt:
           "Select all words that are synonyms of 'happy'.",
         type: QuestionType.MULTI_CORRECT,
         difficulty: Difficulty.HARD,
-        options: [
-          "Joyful",
-          "Cheerful",
-          "Sad",
-          "Delighted",
-        ],
-        correctAnswer: [
-          "Joyful",
-          "Cheerful",
-          "Delighted",
-        ],
+
+        content: {
+          options: [
+            "Joyful",
+            "Cheerful",
+            "Sad",
+            "Delighted",
+          ],
+
+          correctAnswers: [
+            "Joyful",
+            "Cheerful",
+            "Delighted",
+          ],
+        },
+
         explanation:
           "Joyful, cheerful and delighted are synonyms of happy.",
+
         topicId: vocabulary.id,
       },
 
       {
-        questionText:
+        prompt:
           "Correct the sentence: She don't like coffee.",
         type: QuestionType.MCQ,
         difficulty: Difficulty.MEDIUM,
-        options: [
-          "She don't like coffee.",
-          "She doesn't like coffee.",
-          "She not like coffee.",
-          "She didn't likes coffee.",
-        ],
-        correctAnswer: "She doesn't like coffee.",
+
+        content: {
+          options: [
+            "She don't like coffee.",
+            "She doesn't like coffee.",
+            "She not like coffee.",
+            "She didn't likes coffee.",
+          ],
+
+          correctAnswer: "She doesn't like coffee.",
+        },
+
         explanation:
           "Use 'doesn't' with the singular subject 'she'.",
+
         topicId: sentence.id,
       },
     ],
   });
 
+  console.log("✅ Questions created");
+
   // =========================
-  // STUDENTS
+  // STUDENT 1
   // =========================
 
   const student1 = await prisma.user.create({
     data: {
       email: "student1@grammaria.com",
       passwordHash: "dummy_hash_123",
-      role: UserRole.STUDENT,
+      name: "Rahul Sharma",
+      role: Role.STUDENT,
 
       studentProfile: {
         create: {
-          name: "Rahul Sharma",
-          rollNumber: "101",
-          firstLogin: true,
+          xp: 0,
+          level: 1,
+          isFirstLogin: true,
           capitalUnlocked: false,
         },
       },
     },
   });
+
+  // =========================
+  // STUDENT 2
+  // =========================
 
   const student2 = await prisma.user.create({
     data: {
       email: "student2@grammaria.com",
       passwordHash: "dummy_hash_456",
-      role: UserRole.STUDENT,
+      name: "Priya Singh",
+      role: Role.STUDENT,
 
       studentProfile: {
         create: {
-          name: "Priya Singh",
-          rollNumber: "102",
-          firstLogin: true,
+          xp: 0,
+          level: 1,
+          isFirstLogin: true,
           capitalUnlocked: false,
         },
       },
     },
   });
+
+  console.log("✅ Students created");
 
   // =========================
   // TEACHER
@@ -194,9 +247,12 @@ async function main() {
     data: {
       email: "teacher@grammaria.com",
       passwordHash: "dummy_teacher_hash",
-      role: UserRole.TEACHER,
+      name: "Grammar Teacher",
+      role: Role.TEACHER,
     },
   });
+
+  console.log("✅ Teacher created");
 
   // =========================
   // CLASS
@@ -205,10 +261,11 @@ async function main() {
   const class1 = await prisma.class.create({
     data: {
       name: "English Grammar",
-      section: "A",
       teacherId: teacher.id,
     },
   });
+
+  console.log("✅ Class created");
 
   // =========================
   // CLASS MEMBERS
@@ -218,22 +275,16 @@ async function main() {
     data: [
       {
         classId: class1.id,
-        studentProfileId: (
-          await prisma.studentProfile.findUniqueOrThrow({
-            where: { userId: student1.id },
-          })
-        ).id,
+        userId: student1.id,
       },
       {
         classId: class1.id,
-        studentProfileId: (
-          await prisma.studentProfile.findUniqueOrThrow({
-            where: { userId: student2.id },
-          })
-        ).id,
+        userId: student2.id,
       },
     ],
   });
+
+  console.log("✅ Students added to class");
 
   // =========================
   // ASSAULT
@@ -241,14 +292,16 @@ async function main() {
 
   const assault = await prisma.assault.create({
     data: {
-      title: "Grammar Battle - Round 1",
+      name: "Grammar Battle - Round 1",
       mode: AssaultMode.INDIVIDUAL,
       status: AssaultStatus.DRAFT,
-      duration: 30,
+      durationSec: 30,
       classId: class1.id,
       createdById: teacher.id,
     },
   });
+
+  console.log("✅ Assault created");
 
   // =========================
   // ASSAULT TOPICS
@@ -259,33 +312,65 @@ async function main() {
       {
         assaultId: assault.id,
         topicId: grammar.id,
-        territoryContributionPercentage: 50,
+        territoryContributionPct: 50,
+        questionCount: 2,
       },
+
       {
         assaultId: assault.id,
         topicId: vocabulary.id,
-        territoryContributionPercentage: 30,
+        territoryContributionPct: 30,
+        questionCount: 2,
       },
+
       {
         assaultId: assault.id,
         topicId: sentence.id,
-        territoryContributionPercentage: 20,
+        territoryContributionPct: 20,
+        questionCount: 1,
       },
     ],
   });
 
-  console.log("✅ Seed completed successfully!");
-  console.log("Students created:");
-  console.log(student1.email);
-  console.log(student2.email);
-  console.log("Teacher created:", teacher.email);
-  console.log("Class created:", class1.name);
-  console.log("Assault created:", assault.title);
+  console.log("✅ Assault topics created");
+
+  // =========================
+  // FINAL OUTPUT
+  // =========================
+
+  console.log("");
+  console.log("=================================");
+  console.log("🎉 SEED COMPLETED SUCCESSFULLY");
+  console.log("=================================");
+  console.log("");
+
+  console.log("Students:");
+  console.log(`1. ${student1.name} - ${student1.email}`);
+  console.log(`2. ${student2.name} - ${student2.email}`);
+
+  console.log("");
+
+  console.log(
+    `Teacher: ${teacher.name} - ${teacher.email}`,
+  );
+
+  console.log("");
+
+  console.log(`Class: ${class1.name}`);
+  console.log(`Assault: ${assault.name}`);
+
+  console.log("");
+  console.log("=================================");
 }
+
+// =========================
+// RUN SEED
+// =========================
 
 main()
   .catch((error) => {
-    console.error("❌ Seed failed:", error);
+    console.error("❌ Seed failed:");
+    console.error(error);
     process.exit(1);
   })
   .finally(async () => {
